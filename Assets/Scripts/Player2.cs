@@ -67,7 +67,7 @@ using UnityEngine.InputSystem;
     
         private void OpenFire()
         {
-            Instantiate(bulletPrefab, transform.position, Quaternion.identity);
+            Instantiate(bulletPrefab, transform.position + transform.forward * 0.5f, transform.rotation);
         }
     }   
     

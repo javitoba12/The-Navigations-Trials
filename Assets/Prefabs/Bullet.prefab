@@ -12,6 +12,8 @@ GameObject:
   - component: {fileID: 2968081737881690486}
   - component: {fileID: 5190207911474858417}
   - component: {fileID: 1515756248646698752}
+  - component: {fileID: 876364742753254400}
+  - component: {fileID: 2660984219126260234}
   m_Layer: 0
   m_Name: Bullet
   m_TagString: Untagged
@@ -112,3 +114,28 @@ SphereCollider:
   serializedVersion: 3
   m_Radius: 0.5
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &876364742753254400
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2878741678950963823}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a5085b05373ca9b4cb73cb3f8657ca54, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerShoot
+  bulletSpeed: 3
+--- !u!114 &2660984219126260234
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2878741678950963823}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0721180785ece1c49895c30de58e3b61, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DestroyWhenNotVisible

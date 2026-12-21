@@ -1,9 +1,14 @@
 fileFormatVersion: 2
-guid: 399d3baa64ca10645a08456ee1132b28
+guid: a32f5cd56ded4614fb316c8f117fc008
 ModelImporter:
   serializedVersion: 24300
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: col
+    second: {fileID: 2100000, guid: c9d6b4e1d6bcd2a4eb2d1a7706470d97, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
@@ -101,7 +106,7 @@ ModelImporter:
   autoGenerateAvatarMappingIfUnspecified: 1
   animationType: 2
   humanoidOversampling: 1
-  avatarSetup: 0
+  avatarSetup: 1
   addHumanoidExtraRootOnlyWhenUsingAvatar: 1
   importBlendShapeDeformPercent: 1
   remapMaterialsIfMaterialImportModeIsNone: 0

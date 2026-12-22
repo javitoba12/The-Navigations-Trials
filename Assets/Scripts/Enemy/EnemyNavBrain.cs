@@ -2,14 +2,15 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.AI;
 
+[RequireComponent(typeof(EnemyStats))]
 [RequireComponent(typeof(NavMeshAgent))]
 public class EnemyNavBrain : MonoBehaviour
 {
     [Header("References")]
-    private PlayerNavController player;
-    [SerializeField] private Animator visualAnimator; // Opcional hasta tener el FBX
+    [SerializeField] private Animator visualAnimator;
 
     [Header("Detection & Decoy")]
+    [SerializeField] private Transform eyesOffset;
     [SerializeField] private float decoyOverrideRadius = 25f;
     [SerializeField] private float repathInterval = 0.2f;
 
@@ -17,20 +18,39 @@ public class EnemyNavBrain : MonoBehaviour
     [SerializeField] private float linkMoveSpeed = 6f;
     [SerializeField] private float linkArcHeight = 1.5f;
 
+    // Private Components
     private NavMeshAgent agent;
+    private EnemyStats stats;
+    private PlayerNavController playerController;
+    private PlayerStats playerStats;
+
     private float repathTimer;
     private bool traversingLink;
 
     private void Awake()
     {
         agent = GetComponent<NavMeshAgent>();
+        stats = GetComponent<EnemyStats>();
+
         // Find Player
-        player = GameObject.FindGameObjectWithTag("Player").GetComponent<PlayerNavController>();
+        ResolvePlayerReferences();
+    }
+
+    private void ResolvePlayerReferences()
+    {
+        GameObject playerObj = GameObject.FindGameObjectWithTag("Player");
+        if (playerObj == null) return;
+
+        // Get player components once it's found
+        playerController = playerObj.GetComponent<PlayerNavController>();
+        playerStats = playerObj.GetComponent<PlayerStats>();
     }
 
     private void Update()
     {
         if (agent == null || !agent.isOnNavMesh) return;
+
+        if(playerController == null || playerStats == null) ResolvePlayerReferences();
 
         if (agent.isOnOffMeshLink && !traversingLink)
         {
@@ -53,24 +73,41 @@ public class EnemyNavBrain : MonoBehaviour
 
     private void UpdateDestination()
     {
+        float decoyRadius = stats != null ? stats.decoyOverrideRadius : 25f;
+
         // 1. Señuelo tiene prioridad si está dentro del rango
-        if (player != null && player.ActiveDecoy != null)
+        if (playerController != null && playerController.activeDecoy != null)
         {
-            float distDecoy = Vector3.Distance(transform.position, player.ActiveDecoy.position);
-            if (distDecoy <= decoyOverrideRadius)
+            float distDecoy = Vector3.Distance(eyesOffset.position, playerController.activeDecoy.position);
+            if (distDecoy <= decoyRadius)
             {
-                agent.SetDestination(player.ActiveDecoy.position);
+                agent.SetDestination(playerController.activeDecoy.position);
                 return;
             }
         }
 
-        // 2. Jugador (respetando Sigilo vía CurrentDetectionRadius)
-        if (player != null)
+        // 2. Jugador (respetando Sigilo desde PlayerStats si existe)
+        if (playerStats != null)
         {
-            float distPlayer = Vector3.Distance(transform.position, player.transform.position);
-            if (distPlayer <= player.CurrentDetectionRadius)
+            // Get detection Radius (based on stealth)
+            float detectionRadius = playerStats.IsStealthActive
+                ? playerStats.stealthDetectionRadius
+                : playerStats.baseDetectionRadius;
+
+            
+            // Check player in distance
+            float distPlayer = Vector3.Distance(eyesOffset.position, playerStats.transform.position);
+            if (distPlayer <= detectionRadius)
             {
-                agent.SetDestination(player.transform.position);
+                agent.SetDestination(playerStats.transform.position);
+            }
+        }
+        else if (playerController != null)
+        {
+            float distPlayer = Vector3.Distance(eyesOffset.position, playerController.transform.position);
+            if (distPlayer <= playerController.CurrentDetectionRadius)
+            {
+                agent.SetDestination(playerController.transform.position);
             }
         }
     }
@@ -78,6 +115,7 @@ public class EnemyNavBrain : MonoBehaviour
     private IEnumerator TraverseLink()
     {
         traversingLink = true;
+
         OffMeshLinkData data = agent.currentOffMeshLinkData;
 
         Vector3 startPos = agent.transform.position;
@@ -101,6 +139,7 @@ public class EnemyNavBrain : MonoBehaviour
 
         agent.transform.position = endPos;
         agent.CompleteOffMeshLink();
+
         traversingLink = false;
     }
 }

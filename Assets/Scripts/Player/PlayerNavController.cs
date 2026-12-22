@@ -1,27 +1,23 @@
 using UnityEngine;
 using UnityEngine.AI;
 using UnityEngine.InputSystem;
-
+[RequireComponent(typeof(PlayerStats))]
 public class PlayerNavController : MonoBehaviour
 {
-    [Header("Movement")]
-    [SerializeField] private float moveSpeed = 7f;
-    [SerializeField] private float sampleRadius = 1.5f;
-    [SerializeField] private float edgePadding = 0.15f;
-    [SerializeField] private int navMeshAreaMask = NavMesh.AllAreas;
+    [Header("PlayerStats")]
+    [SerializeField] private PlayerStats playerStats;
 
-    [Header("Optional Jump (Ruinas Verticales)")]
-    [SerializeField] private bool allowJump = true;
-    [SerializeField] private float jumpHeight = 1.8f;
-    [SerializeField] private float gravity = -20f;
+    // Navmesh movement options
+    private Vector3 lastValidNavPos;
+    private float sampleRadius = 1.5f;
+    private float edgePadding = 0.15f;
+    private int navMeshAreaMask = NavMesh.AllAreas;
 
-    [Header("Power-ups")]
-    [SerializeField] private float baseDetectionRadius = 14f;
-    [SerializeField] private float stealthDetectionRadius = 4f;
-    [SerializeField] private GameObject decoyPrefab;
-    [SerializeField] private GameObject blockerPrefab;
-    [SerializeField] private float placementDistance = 3f;
-    [SerializeField] private LayerMask placementMask;
+    // Jump
+    private bool isJumping;    
+    private float verticalVelocity;
+    private float verticalOffset;
+    private float gravity = -20f;
 
     [Header("Input System")]
     [SerializeField] private InputActionReference moveAction;
@@ -30,17 +26,12 @@ public class PlayerNavController : MonoBehaviour
     [SerializeField] private InputActionReference blockerAction;
     [SerializeField] private InputActionReference stealthAction;
 
-    private Vector3 lastValidNavPos;
-    private float verticalVelocity;
-    private float verticalOffset;
-    private bool isJumping;
-    private bool stealthActive;
-    private Transform activeDecoy;
+    // Decoy
+    public Transform activeDecoy;
 
-    public float CurrentDetectionRadius => stealthActive ? stealthDetectionRadius : baseDetectionRadius;
-    public Transform ActiveDecoy => activeDecoy;
-    public bool IsStealthActive => stealthActive;
-
+    // Dynamic current Detection radius 
+    public float CurrentDetectionRadius => playerStats.IsStealthActive ? playerStats.stealthDetectionRadius : playerStats.baseDetectionRadius;
+    
     private void OnEnable()
     {
         moveAction?.action?.Enable();
@@ -73,12 +64,13 @@ public class PlayerNavController : MonoBehaviour
 
     private void Update()
     {
+        // Get input vel
         Vector2 raw = moveAction != null ? moveAction.action.ReadValue<Vector2>() : Vector2.zero;
         Vector2 input = Vector2.ClampMagnitude(raw, 1f);
 
         Vector3 wishDir = transform.right * input.x + transform.forward * input.y;
         Vector3 currentNavPos = lastValidNavPos;
-        Vector3 desiredPos = currentNavPos + wishDir * (moveSpeed * Time.deltaTime);
+        Vector3 desiredPos = currentNavPos + wishDir * (playerStats.moveSpeed * Time.deltaTime);
 
         Vector3 nextNavPos = currentNavPos;
 
@@ -122,37 +114,41 @@ public class PlayerNavController : MonoBehaviour
         transform.position = nextNavPos + Vector3.up * verticalOffset;
     }
 
+    // Apply Jump Action
     private void OnJumpPerformed(InputAction.CallbackContext ctx)
     {
-        if (!allowJump || isJumping) return;
+        if (!playerStats.allowJump || isJumping) return;
         isJumping = true;
-        verticalVelocity = Mathf.Sqrt(jumpHeight * -2f * gravity);
+        verticalVelocity = Mathf.Sqrt(playerStats.jumpHeight * -2f * gravity);
     }
 
+    // Apply Decoy Action (Señuelo)
     private void OnDecoyPerformed(InputAction.CallbackContext ctx)
     {
-        if (decoyPrefab == null) return;
+        if (playerStats.decoyPrefab == null) return;
         if (activeDecoy != null) Destroy(activeDecoy.gameObject);
 
-        Vector3 spawnPos = lastValidNavPos + transform.forward * placementDistance;
+        Vector3 spawnPos = lastValidNavPos + transform.forward * playerStats.placementDistance;
         if (NavMesh.SamplePosition(spawnPos, out NavMeshHit hit, 2f, navMeshAreaMask))
             spawnPos = hit.position;
 
-        activeDecoy = Instantiate(decoyPrefab, spawnPos, Quaternion.identity).transform;
+        activeDecoy = Instantiate(playerStats.decoyPrefab, spawnPos, Quaternion.identity).transform;
     }
 
+    // Apply Blocker Action (Obstaculo)
     private void OnBlockerPerformed(InputAction.CallbackContext ctx)
     {
-        if (blockerPrefab == null) return;
+        if (playerStats.blockerPrefab == null) return;
 
-        Vector3 origin = lastValidNavPos + Vector3.up * 1f + transform.forward * placementDistance;
-        if (Physics.Raycast(origin, Vector3.down, out RaycastHit hit, 5f, placementMask))
+        Vector3 origin = lastValidNavPos + Vector3.up * 1f + transform.forward * playerStats.placementDistance;
+        if (Physics.Raycast(origin, Vector3.down, out RaycastHit hit, 5f, playerStats.placementMask))
         {
-            Instantiate(blockerPrefab, hit.point, Quaternion.identity);
+            Instantiate(playerStats.blockerPrefab, hit.point, Quaternion.identity);
         }
     }
 
-    private void OnStealthPerformed(InputAction.CallbackContext ctx) => stealthActive = !stealthActive;
+    // Stealth Toggle
+    private void OnStealthPerformed(InputAction.CallbackContext ctx) => playerStats.IsStealthActive = !playerStats.IsStealthActive;
 
     private void SnapToNavMesh(Vector3 origin, bool snapTransform)
     {
